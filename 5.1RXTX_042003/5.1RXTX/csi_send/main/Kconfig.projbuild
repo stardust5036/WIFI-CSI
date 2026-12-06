@@ -1,0 +1,37 @@
+menu "CSI Send Configuration"
+
+    config CSI_WIFI_SSID
+        string "Wi-Fi SSID to join"
+        default ""
+        help
+            SSID of the Wi-Fi network both CSI boards join. The sender does
+            not host an AP any more: it is a plain station, and the receiver
+            sniffs its uplink frames on that same channel.
+
+    config CSI_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+        help
+            Leave empty for an open network.
+
+    config CSI_SEND_TARGET_IP
+        string "Unicast destination IP of the CSI receiver board"
+        default ""
+        help
+            IP of the csi_recv board (its UDP sink port is CONFIG_CSI_PROBE_SINK_PORT,
+            5006 by default there). Read it from the csi_recv boot log: the
+            address next to "got ip:", on the line above "probe sink listening
+            on :5006".
+
+            Why this should be filled in: the probe frame's destination decides
+            whether the router acknowledges it. With the default (directed
+            broadcast of the STA subnet) the frame carries a broadcast address,
+            the AP sends no MAC ACK and every probe lost on the way there stays
+            invisible - which shows up on the monitor as comb-shaped sample
+            gaps. Unicast restores the ACK and retransmission; csi_recv drains
+            the port so it does not answer each probe with an ICMP
+            port-unreachable.
+
+            Leave empty to keep the previous directed-broadcast behaviour.
+
+endmenu

@@ -1,0 +1,6 @@
+target/
+tmp/
+*.csv
+*.log
+__pycache__/
+csi-monitor.env

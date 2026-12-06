@@ -1,0 +1,52 @@
+# 部署样例：本文件与 csi-room.ini 同放一个目录（板子上是 /hub/data/csi），
+# 装法：systemctl link /hub/data/csi/csi-motion-monitor.service && systemctl enable --now csi-motion-monitor
+#
+# 裸跑（不带参数）就是这个配置，除了文件落点。栅格由 --pps auto 自己收敛，
+# 窗口跟着栅格走，存在判定跟着窗口走，健康块默认不打——所以想知道服务实际用什么，
+# `systemctl cat csi-motion-monitor` 与在终端里直接跑同一个二进制应当给出同样的行为；
+# 若哪天两者不再一致，就是有人往默认值里加了只对手动排查有意义的东西。
+#
+# 为什么 --room-file 要写死：程序只能知道自己在哪（current_exe），无法知道自己是
+# 被哪个 unit 文件启动的——systemd 不把那个路径告诉服务。想让房间文件跟着 unit 走，
+# 就只能由 unit 自己说清楚。写死之后也与 WorkingDirectory= 无关：那个坑是
+# 「服务没写 WorkingDirectory 就每次开机悄悄重测房间」，本行直接绕过。
+# 若二进制与房间文件始终同目录，这一行也可以省——程序会取自己旁边那份；
+# 只有 房间特征 写不进二进制所在盘（只读 rootfs）时，它才是必需的。
+#
+# 为什么 RequiresMountsFor 不能省：/hub/data 是数据盘。挂载晚于服务启动时，
+# 开机第一眼看不到房间文件，进程会预采集一次临时基线。让 systemd 等挂载，
+# 服务才能读取用空房数据标定的档案。
+
+[Unit]
+Description=CSI 本机运动/存在检测
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/hub/data
+
+[Service]
+Type=simple
+WorkingDirectory=/hub/data/csi
+EnvironmentFile=-/hub/data/csi/csi-monitor.env
+ExecStart=/hub/data/csi/csi-motion-monitor \
+    --room-file /hub/data/csi/csi-room.ini \
+    --csv /hub/data/csi/csi.csv
+Restart=always
+RestartSec=2
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/hub/data/csi
+ReadOnlyPaths=/hub/data/csi/csi-motion-monitor -/hub/data/csi/csi-monitor.env
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
+
+# 标定（房间清空时手动跑一次，写完即退出；之后裸跑与服务都直接出 有人/无人）：
+#   /hub/data/csi/csi-motion-monitor --room-file /hub/data/csi/csi-room.ini --collect
+# 标定与常驻用同一套默认，所以两者收敛到同一个栅格；以前要把 --pps/--window-ms
+# 在两边各抄一遍、抄漏一边基线就对不上，这种错已经不可能犯。

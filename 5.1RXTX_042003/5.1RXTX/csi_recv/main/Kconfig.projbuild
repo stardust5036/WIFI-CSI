@@ -1,0 +1,84 @@
+menu "CSI Receive Configuration"
+
+    config CSI_PUBLIC_WIFI_SSID
+        string "Public Wi-Fi SSID"
+        default ""
+        help
+            SSID used by csi_recv to connect the public/local Wi-Fi network
+            that carries UDP CSI packets.
+
+    config CSI_PUBLIC_WIFI_PASSWORD
+        string "Public Wi-Fi password"
+        default ""
+        help
+            Password for the public/local Wi-Fi network.
+
+    config CSI_SENDER_MAC
+        string "MAC address of the CSI sender board"
+        default ""
+        help
+            STA MAC of the csi_send board, format AA:BB:CC:DD:EE:FF.
+
+            In pure-STA (sniffer) mode there is no SoftAP left to learn this
+            address from WIFI_EVENT_AP_STACONNECTED, but the CSI callback
+            still has to filter the channel traffic down to the sender's own
+            frames. Without it every neighbouring station would produce CSI
+            output (or, with the filter closed, nothing at all).
+
+            Find it in the sender's boot log: "wifi:mode : sta (aa:bb:...)".
+            An unparsable value aborts the boot: with the closed sniffer filter
+            in wifi_csi_rx_cb() a wrong address means "publish nothing", which
+            would otherwise look like a dead link instead of a typo.
+
+    config CSI_UDP_PORT
+        int "UDP destination port"
+        range 1 65535
+        default 5005
+
+    config CSI_UDP_TARGET_IP
+        string "UDP destination IP of the monitor host (unicast)"
+        default ""
+        help
+            Unicast IP of the machine running csi-motion-monitor. This is the
+            one value that has to be filled in per deployment; an empty string
+            aborts the boot instead of silently publishing nothing.
+
+            255.255.255.255 is still accepted for debugging on a wireless
+            monitor, but a limited-broadcast datagram is not forwarded to the
+            wired side of a router, the AP rebroadcasts it at the lowest
+            802.11 basic rate (~3 ms per 358 byte frame, ~30 % of the channel
+            at 100 Hz) and no hop is acknowledged - which is what produced the
+            ~24 % sample loss. Use unicast unless there is a reason not to.
+
+    config CSI_PROBE_SINK_PORT
+        int "UDP port to drain csi_send probes on (0 = disabled)"
+        range 0 65535
+        default 5006
+        help
+            Must match CONFIG_SEND_PORT of the csi_send board (5006 by default).
+
+            The sender unicasts its probes here so that every probe frame is
+            acknowledged by the AP: a broadcast/multicast data frame gets no MAC
+            ACK, so probe loss on the sender -> router hop was invisible and
+            uncorrectable. Draining the port also stops this station from
+            answering every probe with an ICMP port-unreachable.
+
+            The sink counts probe sequence gaps and reports them next to the
+            CSI counters, which separates "probe never reached the air/receiver"
+            from "probe arrived but its CSI sample was dropped internally".
+
+    config CSI_SERIAL_RAW
+        bool "Print sampled raw CSI to UART"
+        default n
+        help
+            Enable only when diagnosing over serial. UDP forwarding normally runs
+            without formatting CSI arrays or waiting on the console.
+
+    config CSI_PROBE_SOURCE_IP
+        string "Optional IPv4 allowlist for CSIS diagnostics"
+        default ""
+        help
+            Set to the sender board's IPv4 address when it has a DHCP reservation.
+            This filter applies only to UDP probe diagnostics.
+
+endmenu

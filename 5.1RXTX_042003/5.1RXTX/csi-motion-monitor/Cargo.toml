@@ -1,0 +1,11 @@
+[package]
+name = "csi-motion-monitor"
+version = "0.1.0"
+edition = "2021"
+description = "Host-side motion detector for the V5 wifi_sensing_demo CSIU UDP stream. The device uploads CSI only: no firmware verdict is received, cached or compared."
+
+[dependencies]
+
+[[bin]]
+name = "csi-motion-monitor"
+path = "src/main.rs"

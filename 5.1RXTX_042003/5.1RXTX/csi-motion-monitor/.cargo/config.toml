@@ -1,0 +1,4 @@
+# Cross-link with the ARM toolchain, never the host `ld`: linking ARM objects with
+# the host linker fails with "relocations in generic ELF (EM: 40)".
+[target.armv7-unknown-linux-gnueabihf]
+linker = "arm-linux-gnueabihf-gcc"

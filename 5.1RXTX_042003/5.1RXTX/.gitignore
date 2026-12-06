@@ -1,0 +1,26 @@
+# 构建产物：ESP-IDF 的 build/ 与 Rust 的 target/ 各 100~220 MB，不进仓
+build/
+target/
+# ESP-IDF 拉取的第三方组件，由 dependencies.lock 锁定，idf.py 会自己取
+managed_components/
+sdkconfig
+sdkconfig.old
+csi-monitor.env
+
+# 编译日志（每次 idf.py build 重写，内容只有时间戳有意义）
+build_log.txt
+ninja_log.txt
+build_tx.log
+build_tx.err
+*.log
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 运行期产物，不是源码
+#  sep.csv      —— 一次现场采集的 CSV（604 KB，会一次比一次大）
+#  csi-room.ini —— 本房间的静止电平标定值：换房间/挪天线就作废，是让板上现场写的，
+#                  不该跟着仓库走（模板见 csi-motion-monitor/README.md）
+*.csv
+csi-room.ini

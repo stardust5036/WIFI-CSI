@@ -1,0 +1,17 @@
+{
+    "idf.currentSetup": "C:\\esp\\v5.5.5\\esp-idf",
+    "idf.openOcdConfigs": [
+        "board/esp32s3-builtin.cfg"
+    ],
+    "idf.customExtraVars": {
+        "IDF_TARGET": "esp32s3"
+    },
+    "clangd.path": "C:\\Espressif\\tools\\esp-clang\\esp-19.1.2_20250312\\esp-clang\\bin\\clangd.exe",
+    "clangd.arguments": [
+      "--background-index",
+      "--query-driver=**",
+      "--compile-commands-dir=d:\\6.Work\\CSI\\V4\\V5\\TX+RX\\WIFI-CSI\\esp-csi\\examples\\get-started\\csi_recv\\build"
+    ],
+    "idf.port": "COM7",
+    "idf.flashType": "UART"
+}
